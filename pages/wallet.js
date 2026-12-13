@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
-import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import CoinIcon from '@/components/CoinIcon';
 import AddCoinModal from '@/components/AddCoinModal';
 import { useCoinsWithPrices } from '@/hooks/useCoinsWithPrices';
+import { formatPrice } from '@/lib/format';
 
 function BellIcon({ active }) {
   return (
@@ -151,14 +151,10 @@ export default function Wallet() {
       bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
       <div className="max-w-4xl mx-auto">
 
-        {/* Go to Dashboard */}
-        <div className="mb-6">
-          <Link href="/dashboard">
-            <span className="inline-block px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white font-semibold text-sm transition cursor-pointer">
-              ← Go to Dashboard
-            </span>
-          </Link>
-        </div>
+        {/* Page heading (the header no longer shows a page title; Dashboard is in the nav) */}
+        <h1 className="text-2xl font-bold mb-6 text-gray-800 dark:text-white">
+          My Wallet
+        </h1>
 
         {/* Total Value Banner */}
         <div className="mb-8 p-6 rounded-xl shadow-xl text-center bg-gray-50 dark:bg-gray-800">
@@ -201,7 +197,7 @@ export default function Wallet() {
                       {coin.name}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {price ? `$${price.toFixed(2)}` : 'Loading...'}
+                      {price ? formatPrice(price) : 'Loading...'}
                     </p>
                   </div>
 
@@ -300,7 +296,7 @@ export default function Wallet() {
                     >
                       <span className="text-sm text-gray-800 dark:text-white">
                         {a.direction === 'above' ? '↑ Above' : '↓ Below'}{' '}
-                        <strong>${a.targetPrice.toLocaleString()}</strong>
+                        <strong>{formatPrice(a.targetPrice)}</strong>
                       </span>
                       <button
                         onClick={() => deleteAlert(a._id)}

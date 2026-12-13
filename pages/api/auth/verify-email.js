@@ -1,21 +1,22 @@
 import { connectToDatabase } from '@/lib/mongodb';
 
+// The user lands here by clicking the link in their email, so every outcome redirects
+// to the /verify-email page (never a raw JSON response in the browser).
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).end();
 
   const { token } = req.query;
-  if (!token) return res.status(400).json({ error: 'Token required' });
+  if (!token || typeof token !== 'string') return res.redirect(302, '/verify-email?error=invalid');
 
   const { db } = await connectToDatabase();
 
   const user = await db.collection('users').findOne({ verificationToken: token });
 
-  if (!user) {
-    return res.status(400).json({ error: 'Invalid or already used verification link.' });
-  }
+  // Unknown token: already used, or replaced by a newer link
+  if (!user) return res.redirect(302, '/verify-email?error=invalid');
 
   if (new Date() > new Date(user.verificationTokenExpiry)) {
-    return res.status(400).json({ error: 'This verification link has expired. Please register again.' });
+    return res.redirect(302, '/verify-email?error=expired');
   }
 
   // Mark the user as verified and clear the token

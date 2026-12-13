@@ -2,6 +2,14 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { IoTrendingUpSharp, IoFlashSharp, IoMailSharp, IoStatsChartSharp, IoNotificationsSharp, IoWalletOutline } from 'react-icons/io5';
 
+// Both buttons have a 2px border so they're exactly the same height
+const primaryButton =
+  'border-2 border-cyan-500 bg-cyan-500 hover:bg-cyan-600 hover:border-cyan-600 text-white ' +
+  'font-semibold py-3 px-8 rounded-lg shadow-lg text-lg transition';
+const secondaryButton =
+  'border-2 border-cyan-500 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 ' +
+  'font-semibold py-3 px-8 rounded-lg text-lg transition';
+
 export default function Home() {
   const { user, loading } = useAuth();
 
@@ -31,31 +39,21 @@ export default function Home() {
           <span className="flex items-center gap-1"><IoMailSharp className="text-cyan-400" /> Instant Email Alerts</span>
         </div>
 
-        {/* Buttons container */}
-        <div className="flex flex-col sm:flex-row justify-center gap-6 mt-2">
-          <Link href="/dashboard" legacyBehavior>
-            <a className="bg-cyan-500 hover:bg-cyan-600 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
-              Go to Dashboard
-            </a>
-          </Link>
-          <Link href="/about" legacyBehavior>
-            <a className="bg-gray-700 hover:bg-gray-600 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
-              About Us
-            </a>
-          </Link>
+        {/* Call to action: one main button + one secondary.
+            Log in and About live in the header, so they're not repeated here.
+            min-h reserves the space while the auth check runs, so the page doesn't jump. */}
+        <div className="flex flex-col sm:flex-row justify-center gap-4 mt-2 min-h-[124px] sm:min-h-[56px]">
           {!loading && (
             user ? (
-              <Link href="/wallet" legacyBehavior>
-                <a className="bg-cyan-500 hover:bg-cyan-600 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
-                  My Wallet
-                </a>
-              </Link>
+              <>
+                <Link href="/wallet" className={primaryButton}>Open my wallet</Link>
+                <Link href="/dashboard" className={secondaryButton}>View dashboard</Link>
+              </>
             ) : (
-              <Link href="/login" legacyBehavior>
-                <a className="bg-gray-700 hover:bg-gray-600 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
-                  Login
-                </a>
-              </Link>
+              <>
+                <Link href="/register" className={primaryButton}>Get started</Link>
+                <Link href="/dashboard" className={secondaryButton}>View live prices</Link>
+              </>
             )
           )}
         </div>

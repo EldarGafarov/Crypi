@@ -1,99 +1,157 @@
 /**
  * Header Component
- * Displays the application header with a home button, dynamic page title, and a dark mode toggle.
- *
- * returns The header with navigation and theme control.
+ * Site-wide navigation bar, the same on every page:
+ *   left   — Crypi logo (links home) + nav links (Dashboard, About, Wallet when logged in)
+ *   right  — guests: "Log in" + "Sign up"; logged in: "Logout"; theme toggle
+ *   mobile — links and account buttons fold into a ☰ menu below the bar
  */
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { IoHomeSharp, IoMoonSharp, IoSunnySharp, IoWalletOutline } from "react-icons/io5";
+import { useRouter } from 'next/router';
+import { IoMoonSharp, IoSunnySharp, IoMenuSharp, IoCloseSharp, IoTrendingUpSharp } from 'react-icons/io5';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
-import { useRouter } from 'next/router';
+
+// `match` decides when a link is highlighted as the current page.
+// Coin detail pages count as Dashboard, since that's where you open them from.
+const NAV_LINKS = [
+  { href: '/dashboard', label: 'Dashboard', match: (p) => p === '/dashboard' || p.startsWith('/coin/') },
+  { href: '/about', label: 'About', match: (p) => p === '/about' },
+  { href: '/wallet', label: 'Wallet', match: (p) => p === '/wallet', authOnly: true },
+];
+
+const navLinkClass = (active) =>
+  `px-3 py-2 rounded-lg text-sm font-medium transition ${
+    active ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
+  }`;
+
+// Same look as a nav link, so it's highlighted too while you're on /login
+const loginClass = (active) => navLinkClass(active);
+
+// White on the light (cyan) header, cyan on the dark header
+const signUpClass =
+  'px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition ' +
+  'bg-white text-blue-600 hover:bg-gray-100 dark:bg-cyan-500 dark:text-white dark:hover:bg-cyan-600';
+
+const logoutClass = 'px-3 py-2 rounded-lg text-sm font-medium border border-white/40 text-white hover:bg-white/10 transition';
 
 export default function Header() {
-  // isDarkMode is only needed here to swap the Moon/Sun icon.
-  // All dark styling in this component is handled by Tailwind dark: classes.
-  const { isDarkMode, toggleDarkMode } = useTheme();
+  const { toggleDarkMode } = useTheme();
   const { user, loading, logout } = useAuth();
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const getPageTitle = () => {
-    if (router.pathname === '/dashboard') {
-      return 'Crypi Coin Dashboard';
-    } else if (router.pathname === '/coin/[symbol]') {
-      return `${router.query.symbol?.toUpperCase()} Data`;
-    } else if (router.pathname === '/wallet') {
-      return 'My Wallet';
-    } else if (router.pathname === '/login') {
-      return 'Login';
-    } else if (router.pathname === '/register') {
-      return 'Register';
-    }
-    return '';
+  // Close the mobile menu whenever the user navigates somewhere
+  useEffect(() => {
+    const close = () => setMenuOpen(false);
+    router.events.on('routeChangeStart', close);
+    return () => router.events.off('routeChangeStart', close);
+  }, [router.events]);
+
+  const closeMenu = () => setMenuOpen(false);
+  const links = NAV_LINKS.filter((link) => !link.authOnly || user);
+
+  const handleLogout = async () => {
+    closeMenu();
+    await logout();
   };
 
   return (
-    <header className="header p-4 flex justify-between items-center shadow-md
+    <header className="sticky top-0 z-40 shadow-md
       bg-gradient-to-r from-cyan-500 to-blue-600 dark:from-gray-800 dark:via-gray-900 dark:to-black">
-      {/* Left - Home icon */}
-      <div>
-        {router.pathname !== '/' && (
-          <Link href="/">
-            <IoHomeSharp size={32} className="text-white" />
-          </Link>
-        )}
-      </div>
+      <nav className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
 
-      {/* Center - Title */}
-      <h1 className="flex-1 text-2xl font-bold text-center text-white">
-        {getPageTitle()}
-      </h1>
+        {/* Logo */}
+        <Link href="/" onClick={closeMenu} className="flex items-center gap-2 text-white text-xl font-extrabold tracking-tight">
+          <span className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
+            <IoTrendingUpSharp size={20} />
+          </span>
+          Crypi
+        </Link>
 
-      {/* Right - Auth links + Theme toggle */}
-      <div className="flex items-center gap-3">
-        {!loading && user && (
-          <>
-            <Link href="/wallet">
-              <IoWalletOutline size={28} className="text-white" />
+        {/* Nav links (desktop) */}
+        <div className="hidden md:flex items-center gap-1">
+          {links.map((link) => (
+            <Link key={link.href} href={link.href} className={navLinkClass(link.match(router.pathname))}>
+              {link.label}
             </Link>
-            <button
-              onClick={logout}
-              className="text-sm font-medium px-3 py-1.5 rounded-lg bg-red-500 hover:bg-red-600 text-white transition"
-            >
-              Logout
-            </button>
-          </>
-        )}
+          ))}
+        </div>
 
-        {!loading && !user && (
-          <Link href="/login">
-            <span className="text-sm font-medium px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white transition cursor-pointer">
-              Login
-            </span>
-          </Link>
-        )}
+        <div className="ml-auto flex items-center gap-2">
+          {/* Account buttons (desktop) — hidden until the auth check finishes, to avoid flicker */}
+          {!loading && (
+            <div className="hidden md:flex items-center gap-2">
+              {user ? (
+                <button onClick={handleLogout} className={logoutClass}>Logout</button>
+              ) : (
+                <>
+                  <Link href="/login" className={loginClass(router.pathname === '/login')}>Log in</Link>
+                  <Link href="/register" className={signUpClass}>Sign up</Link>
+                </>
+              )}
+            </div>
+          )}
 
-        {/* Theme toggle button */}
-        <button
-          onClick={toggleDarkMode}
-          className="relative flex items-center w-24 h-12 rounded-full p-1 transition-colors duration-300 ease-in-out
-            bg-gradient-to-r from-blue-200 via-blue-800 dark:from-gray-800 dark:via-gray-900 dark:to-black"
-        >
-          {/* Circle slides right in dark mode via dark:translate-x-12 */}
-          <div
-            className="relative z-10 w-10 h-10 rounded-full transform transition-transform duration-300 ease-in-out flex items-center justify-center
-              translate-x-0 bg-white dark:translate-x-12 dark:bg-gray-700"
+          {/* Theme toggle — shows the mode you'd switch to. The icon is swapped with
+              Tailwind dark: classes (no isDarkMode), so it's right from the first paint. */}
+          <button
+            onClick={toggleDarkMode}
+            aria-label="Toggle dark mode"
+            title="Toggle dark mode"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition"
           >
-            {/* Icon swap — the only place isDarkMode is used. Can't swap rendered elements with CSS alone. */}
-            {isDarkMode ? (
-              <IoMoonSharp className="w-6 h-6 text-white" />
-            ) : (
-              <IoSunnySharp className="w-6 h-6 text-yellow-500" />
-            )}
+            <IoMoonSharp className="w-5 h-5 dark:hidden" />
+            <IoSunnySharp className="w-5 h-5 hidden dark:block text-yellow-300" />
+          </button>
+
+          {/* Menu button (mobile) */}
+          <button
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+            className="md:hidden w-9 h-9 rounded-lg flex items-center justify-center text-white hover:bg-white/15 transition"
+          >
+            {menuOpen ? <IoCloseSharp className="w-6 h-6" /> : <IoMenuSharp className="w-6 h-6" />}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile menu */}
+      {menuOpen && (
+        <div className="md:hidden border-t border-white/15 px-4 pt-2 pb-4">
+          <div className="flex flex-col gap-1">
+            {links.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={closeMenu}
+                className={`${navLinkClass(link.match(router.pathname))} text-base`}
+              >
+                {link.label}
+              </Link>
+            ))}
           </div>
-        </button>
-      </div>
+
+          {!loading && (
+            <div className="flex gap-2 mt-3 pt-3 border-t border-white/15">
+              {user ? (
+                <button onClick={handleLogout} className={`${logoutClass} flex-1`}>Logout</button>
+              ) : (
+                <>
+                  <Link href="/login" onClick={closeMenu} className={`${loginClass(router.pathname === '/login')} flex-1 text-center border border-white/40`}>
+                    Log in
+                  </Link>
+                  <Link href="/register" onClick={closeMenu} className={`${signUpClass} flex-1 text-center`}>
+                    Sign up
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }

@@ -18,26 +18,22 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center bg-white dark:bg-gray-900 transition-colors duration-200 px-4 pt-24">
+    <div className="min-h-screen flex flex-col items-center bg-white dark:bg-gray-900 transition-colors duration-200 px-4 pt-10 pb-12">
 
-      {/* Add Coin button — only visible to logged-in users */}
-      {user && (
-        <div className="w-full max-w-screen-lg flex justify-end mb-4">
+      {/* Page heading + Add Coin button (Add Coin only for logged-in users) */}
+      <div className="w-full max-w-screen-lg flex items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+          {user ? 'My Coins' : 'Top 10 Trading Coins'}
+        </h1>
+        {user && (
           <button
             onClick={() => setShowModal(true)}
             className="flex items-center gap-2 px-4 py-2 bg-cyan-500 hover:bg-cyan-600 text-white rounded-lg font-semibold transition text-sm"
           >
             + Add Coin
           </button>
-        </div>
-      )}
-
-      {/* Title for guests only */}
-      {!user && (
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white mb-6">
-          Top 10 Trading Coins
-        </h1>
-      )}
+        )}
+      </div>
 
       {/* Coin grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 max-w-screen-lg w-full">
