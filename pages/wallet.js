@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '@/context/AuthContext';
 import CoinIcon from '@/components/CoinIcon';
@@ -6,6 +6,21 @@ import AddCoinModal from '@/components/AddCoinModal';
 import { useCoinsWithPrices } from '@/hooks/useCoinsWithPrices';
 import { formatPrice } from '@/lib/format';
 import LiveStatus from '@/components/LiveStatus';
+
+// Amounts save by themselves this long after the last keystroke
+const AUTO_SAVE_DELAY = 800;
+
+// What gets saved: one entry per coin in the list (an empty input counts as 0)
+const toHoldingsArray = (coins, holdings) =>
+  coins.map((c) => ({ symbol: c.symbol, amount: parseFloat(holdings[c.symbol]) || 0 }));
+
+const postHoldings = (coins, holdings, options = {}) =>
+  fetch('/api/wallet', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ holdings: toHoldingsArray(coins, holdings) }),
+    ...options,
+  });
 
 function BellIcon({ active }) {
   return (
@@ -32,9 +47,19 @@ export default function Wallet() {
   const { coins, prices, loading: coinsLoading, live, addCoin, removeCoin } = useCoinsWithPrices(user, loading);
 
   const [holdings, setHoldings] = useState({});
-  const [saveStatus, setSaveStatus] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [holdingsLoaded, setHoldingsLoaded] = useState(false);
   const [showModal, setShowModal] = useState(false);
+
+  // Auto-save. saveState drives the status line under the table:
+  // 'idle' | 'saving' | 'saved' | 'error'
+  const [saveState, setSaveState] = useState('idle');
+  const saveTimer = useRef(null);          // a save waiting for typing to stop
+  const saveInFlight = useRef(false);
+  const changedDuringSave = useRef(false);
+  const latest = useRef({ coins, holdings }); // a save always sends the newest values
+  useEffect(() => {
+    latest.current = { coins, holdings };
+  }, [coins, holdings]);
 
   // Alert state
   const [alerts, setAlerts] = useState([]);
@@ -49,7 +74,8 @@ export default function Wallet() {
     if (!loading && !user) router.push('/login');
   }, [user, loading]);
 
-  // Load saved holding amounts
+  // Load saved holding amounts. The page waits for this before showing the inputs,
+  // so nothing typed can be overwritten by the loaded values.
   useEffect(() => {
     if (!user) return;
     fetch('/api/wallet')
@@ -60,8 +86,33 @@ export default function Wallet() {
           map[h.symbol] = String(h.amount);
         });
         setHoldings(map);
-      });
+      })
+      .catch(() => {})
+      .finally(() => setHoldingsLoaded(true));
   }, [user]);
+
+  // Leaving while a save is still waiting (closing the tab, switching app on a phone,
+  // or going to another page of the site): send it straight away. `keepalive` lets the
+  // request finish even while the page is closing.
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (!saveTimer.current) return;
+      clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      const { coins: c, holdings: h } = latest.current;
+      postHoldings(c, h, { keepalive: true }).catch(() => {});
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushPendingSave();
+    };
+    window.addEventListener('pagehide', flushPendingSave);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('pagehide', flushPendingSave);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      flushPendingSave();
+    };
+  }, []);
 
   // Load active alerts
   useEffect(() => {
@@ -71,7 +122,8 @@ export default function Wallet() {
       .then((data) => setAlerts(data.alerts || []));
   }, [user]);
 
-  // Wallet's removeCoin also clears the local holdings entry
+  // Wallet's removeCoin also clears the local holdings entry. (The saved amount is deleted
+  // on the server by /api/coins/user, which drops holdings for coins no longer in the list.)
   const handleRemoveCoin = async (symbol) => {
     setHoldings((prev) => {
       const next = { ...prev };
@@ -123,29 +175,41 @@ export default function Wallet() {
     return sum + amount * price;
   }, 0);
 
+  // Saves the newest amounts. Only one save runs at a time; if amounts change while one
+  // is running, another save follows right after it, so the latest change always wins.
+  const runSave = async () => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = null;
+    if (saveInFlight.current) {
+      changedDuringSave.current = true;
+      return;
+    }
+    saveInFlight.current = true;
+    changedDuringSave.current = false;
+    setSaveState('saving');
+
+    let ok = false;
+    try {
+      const { coins: c, holdings: h } = latest.current;
+      ok = (await postHoldings(c, h)).ok;
+    } catch {
+      ok = false;
+    }
+
+    saveInFlight.current = false;
+    if (changedDuringSave.current) return runSave();
+    setSaveState(ok ? 'saved' : 'error');
+  };
+
+  // Typing restarts the countdown, so a burst of keystrokes becomes a single save
   const handleAmountChange = (symbol, value) => {
     setHoldings((prev) => ({ ...prev, [symbol]: value }));
+    setSaveState('saving');
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(runSave, AUTO_SAVE_DELAY);
   };
 
-  const handleSave = async () => {
-    setSaving(true);
-    const holdingsArray = coins.map((c) => ({
-      symbol: c.symbol,
-      amount: parseFloat(holdings[c.symbol]) || 0,
-    }));
-
-    const res = await fetch('/api/wallet', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ holdings: holdingsArray }),
-    });
-
-    setSaving(false);
-    setSaveStatus(res.ok ? 'saved' : 'error');
-    setTimeout(() => setSaveStatus(''), 3000);
-  };
-
-  if (loading || !user || coinsLoading) return null;
+  if (loading || !user || coinsLoading || !holdingsLoaded) return null;
 
   return (
     <div className="min-h-screen px-4 py-8 transition-colors duration-200
@@ -246,21 +310,23 @@ export default function Wallet() {
           </div>
         </div>
 
-        {/* Save Button */}
-        <div className="mt-6 flex items-center justify-end gap-4">
-          {saveStatus === 'saved' && (
-            <span className="text-green-700 dark:text-green-400 text-sm font-medium">Wallet saved!</span>
+        {/* Auto-save status (replaces the old "Save Wallet" button) */}
+        <div className="mt-4 min-h-[24px] flex items-center justify-end text-sm" aria-live="polite">
+          {saveState === 'idle' && (
+            <span className="text-gray-500 dark:text-gray-400">Amounts save automatically</span>
           )}
-          {saveStatus === 'error' && (
-            <span className="text-red-600 dark:text-red-400 text-sm font-medium">Failed to save. Try again.</span>
+          {saveState === 'saving' && (
+            <span className="text-gray-500 dark:text-gray-400">Saving…</span>
           )}
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="px-6 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save Wallet'}
-          </button>
+          {saveState === 'saved' && (
+            <span className="text-green-700 dark:text-green-400 font-medium">✓ All changes saved</span>
+          )}
+          {saveState === 'error' && (
+            <span className="text-red-600 dark:text-red-400 font-medium">
+              Couldn&apos;t save your changes.{' '}
+              <button onClick={runSave} className="underline hover:no-underline">Try again</button>
+            </span>
+          )}
         </div>
       </div>
 

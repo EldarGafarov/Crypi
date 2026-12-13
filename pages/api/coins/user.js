@@ -51,6 +51,14 @@ export default async function handler(req, res) {
       { upsert: true }
     );
 
+    // Delete saved wallet amounts for coins that are no longer in the list, so a removed
+    // coin's old amount doesn't come back if it's added again later. Done here so it
+    // works no matter where the coin was removed (dashboard or wallet).
+    await db.collection('wallets').updateOne(
+      { userId: user.userId },
+      { $pull: { holdings: { symbol: { $nin: valid.map((c) => c.symbol) } } } }
+    );
+
     return res.status(200).json({ message: 'Saved' });
   }
 

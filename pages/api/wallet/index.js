@@ -44,6 +44,22 @@ export default async function handler(req, res) {
       { upsert: true }
     );
 
+    // A user who never added or removed a coin sees the *current* top 10, which isn't
+    // saved and changes from day to day — a coin dropping out of it would hide its amount,
+    // and the next save would delete it. So the first time amounts are saved, also save
+    // the coin list they belong to. $setOnInsert only writes when the user has no saved
+    // list yet; an existing list is never touched.
+    await db.collection('userCoins').updateOne(
+      { userId: user.userId },
+      {
+        $setOnInsert: {
+          userId: user.userId,
+          coins: sanitized.map((h) => ({ symbol: h.symbol, name: h.symbol.replace(/USDT$/, '') })),
+        },
+      },
+      { upsert: true }
+    );
+
     return res.status(200).json({ message: 'Wallet saved' });
   }
 
