@@ -1,8 +1,18 @@
 import { connectToDatabase } from '@/lib/mongodb';
-import { signToken, buildCookieHeader } from '@/lib/auth';
+import {
+  signToken,
+  buildCookieHeader,
+  createVerificationToken,
+  verificationSentRecently,
+} from '@/lib/auth';
+import { sendVerificationEmail } from '@/lib/email';
 import bcrypt from 'bcryptjs';
 
-const DUMMY_HASH = '$2b$12$invalidhashfortimingprotection0000000000000000';
+// Decoy hash compared against when the user doesn't exist, so "no such user" takes as long
+// as "wrong password" (timing attack prevention). It must be a real, valid 60-character
+// bcrypt hash with the same cost (12) as stored passwords: bcryptjs returns false instantly
+// for a malformed hash, which would make unknown accounts respond ~300ms faster.
+const DUMMY_HASH = '$2b$12$e1OeUyk4uTInTrasl0f24ORLfbZ5HJ4qRmj0irrMxBjmiHRUGr3hK';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -30,16 +40,34 @@ export default async function handler(req, res) {
   }
 
   if (!user.emailVerified) {
+    // The password is correct, so this is the account owner. Their original link may have
+    // expired or never arrived, so send a fresh one (at most once every couple of minutes).
+    if (!verificationSentRecently(user)) {
+      const fresh = createVerificationToken();
+      await db.collection('users').updateOne({ _id: user._id }, { $set: fresh });
+      try {
+        await sendVerificationEmail(user.email, user.username, fresh.verificationToken);
+      } catch (err) {
+        console.error('Failed to resend verification email:', err);
+        return res.status(403).json({
+          error: "Please verify your email before logging in. We couldn't send a new link right now. Try again in a few minutes.",
+          pendingVerification: true,
+        });
+      }
+    }
+
     return res.status(403).json({
-      error: 'Please verify your email before logging in. Check your inbox for the verification link.',
+      error: "Please verify your email before logging in. We've sent a verification link to your inbox (check your spam folder too).",
       pendingVerification: true,
     });
   }
 
   const { token, jti } = signToken({ userId: user._id.toString(), username: user.username });
 
-  // Store the session in the DB — logout or a new login will delete it,
-  // immediately invalidating any copied token.
+  // Store the session in the DB. Logout deletes it, which immediately invalidates the token
+  // even if someone copied it. Each login adds its own session, so several devices can be
+  // logged in at once. Sessions are removed automatically after 7 days by a TTL index
+  // (see scripts/create-indexes.mjs).
   await db.collection('sessions').insertOne({
     jti,
     userId: user._id.toString(),

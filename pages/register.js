@@ -58,7 +58,7 @@ export default function Register() {
             Click the link in the email to activate your account. The link expires in 24 hours.
           </p>
           <p className="text-xs mb-6 text-gray-400 dark:text-gray-500">
-            Can't find it? Check your <strong>spam or junk folder</strong>.
+            Can&apos;t find it? Check your <strong>spam or junk folder</strong>.
           </p>
           <Link href="/login">
             <span className="inline-block px-6 py-2.5 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition cursor-pointer">

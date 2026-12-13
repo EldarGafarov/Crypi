@@ -5,6 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import CoinIcon from '@/components/CoinIcon';
 import AddCoinModal from '@/components/AddCoinModal';
 import { useCoinsWithPrices } from '@/hooks/useCoinsWithPrices';
+import { formatPrice } from '@/lib/format';
 
 function BellIcon({ active }) {
   return (
@@ -201,7 +202,7 @@ export default function Wallet() {
                       {coin.name}
                     </p>
                     <p className="text-xs text-gray-500 dark:text-gray-400">
-                      {price ? `$${price.toFixed(2)}` : 'Loading...'}
+                      {price ? formatPrice(price) : 'Loading...'}
                     </p>
                   </div>
 
@@ -300,7 +301,7 @@ export default function Wallet() {
                     >
                       <span className="text-sm text-gray-800 dark:text-white">
                         {a.direction === 'above' ? '↑ Above' : '↓ Below'}{' '}
-                        <strong>${a.targetPrice.toLocaleString()}</strong>
+                        <strong>{formatPrice(a.targetPrice)}</strong>
                       </span>
                       <button
                         onClick={() => deleteAlert(a._id)}

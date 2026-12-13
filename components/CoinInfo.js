@@ -1,15 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { formatPrice } from '@/lib/format';
 
 // ── Number formatters ────────────────────────────────────────────────────────
-
-const formatPrice = (n) => {
-  if (n == null) return '—';
-  const num = parseFloat(n);
-  if (isNaN(num)) return '—';
-  if (num >= 1000) return `$${num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  if (num >= 1)    return `$${num.toFixed(4)}`;
-  return `$${num.toFixed(8)}`;
-};
+// (formatPrice is shared — see lib/format.js)
 
 const formatLarge = (n) => {
   if (!n) return '—';

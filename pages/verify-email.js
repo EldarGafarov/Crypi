@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 
 export default function VerifyEmail() {
-  const { query } = useRouter();
+  const { query, isReady } = useRouter();
   const success = query.success === '1';
+  const expired = query.error === 'expired';
+
+  // The query string is empty on the first render of a static page; wait for it,
+  // otherwise successful users see a flash of "Verification Failed".
+  if (!isReady) return null;
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4
@@ -30,11 +35,14 @@ export default function VerifyEmail() {
             <div className="text-5xl mb-4">❌</div>
             <h1 className="text-2xl font-bold text-red-400 mb-2">Verification Failed</h1>
             <p className="text-sm mb-6 text-gray-600 dark:text-gray-300">
-              This link is invalid or has expired. Please register again.
+              {expired
+                ? 'This link has expired.'
+                : 'This link is invalid or has already been used.'}{' '}
+              Log in with your email and password and we&apos;ll send you a new verification link.
             </p>
-            <Link href="/register">
+            <Link href="/login">
               <span className="inline-block px-6 py-2.5 bg-cyan-500 hover:bg-cyan-600 text-white font-semibold rounded-lg transition cursor-pointer">
-                Register Again
+                Go to Login
               </span>
             </Link>
           </>

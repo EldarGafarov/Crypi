@@ -5,6 +5,7 @@
  **/
 import Link from 'next/link';
 import { useState } from 'react';
+import { formatPrice } from '@/lib/format';
 
 const CoinCard = ({ coin, price, onRemove }) => {
   const [imgFailed, setImgFailed] = useState(false);
@@ -35,7 +36,7 @@ const CoinCard = ({ coin, price, onRemove }) => {
       <div className="text-center">
         <h2 className="text-lg font-bold truncate">{coin.name}</h2>
         <p className="text-xl font-semibold mt-2">
-          {price ? `$${price.toFixed(2)}` : 'Loading...'}
+          {price ? formatPrice(price) : 'Loading...'}
         </p>
         <Link href={`/coin/${coin.symbol}`}>
           <div className="mt-4 text-sm font-medium text-white underline hover:text-gray-200 cursor-pointer">

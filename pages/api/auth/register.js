@@ -1,8 +1,7 @@
 import { connectToDatabase } from '@/lib/mongodb';
-import { signToken, buildCookieHeader } from '@/lib/auth';
+import { createVerificationToken, isAbandonedUnverifiedAccount } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
 import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
@@ -19,42 +18,67 @@ export default async function handler(req, res) {
   if (password.length < 6)
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
 
+  const emailLower = email.toLowerCase();
   const { db } = await connectToDatabase();
+  const users = db.collection('users');
 
-  const existing = await db.collection('users').findOne({
-    $or: [{ email: email.toLowerCase() }, { username }],
-  });
+  const conflicts = await users
+    .find({ $or: [{ email: emailLower }, { username }] })
+    .toArray();
 
-  if (existing) {
-    const field = existing.email === email.toLowerCase() ? 'email' : 'username';
+  // Accounts that were never verified and whose link has expired are abandoned.
+  // Delete them so the email/username is free again; otherwise the person would be
+  // told "already taken" forever. (Unverified users can't log in, so these accounts
+  // have no sessions, wallet, coins or alerts to clean up.)
+  const abandoned = conflicts.filter(isAbandonedUnverifiedAccount);
+  const active = conflicts.filter((u) => !isAbandonedUnverifiedAccount(u));
+
+  const emailOwner = active.find((u) => u.email === emailLower);
+  if (emailOwner && !emailOwner.emailVerified) {
+    return res.status(409).json({
+      error: 'This email is waiting for verification. Check your inbox, or log in to get a new link.',
+    });
+  }
+  if (active.length > 0) {
+    const field = emailOwner ? 'email' : 'username';
     return res.status(409).json({ error: `That ${field} is already taken` });
   }
 
+  if (abandoned.length > 0) {
+    await users.deleteMany({ _id: { $in: abandoned.map((u) => u._id) } });
+  }
+
   const passwordHash = await bcrypt.hash(password, 12);
+  const verification = createVerificationToken(); // { verificationToken, verificationTokenExpiry } (24h)
 
-  // Generate a secure random token that expires in 24 hours
-  const verificationToken = crypto.randomBytes(32).toString('hex');
-  const verificationTokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-  await db.collection('users').insertOne({
-    username,
-    email: email.toLowerCase(),
-    passwordHash,
-    emailVerified: false,
-    verificationToken,
-    verificationTokenExpiry,
-    createdAt: new Date(),
-  });
+  try {
+    await users.insertOne({
+      username,
+      email: emailLower,
+      passwordHash,
+      emailVerified: false,
+      ...verification,
+      createdAt: new Date(),
+    });
+  } catch (err) {
+    // Two sign-ups with the same email/username at the same moment: the unique indexes
+    // (scripts/create-indexes.mjs) reject the second one with a duplicate key error.
+    if (err.code === 11000) {
+      const field = err.keyPattern?.email ? 'email' : 'username';
+      return res.status(409).json({ error: `That ${field} is already taken` });
+    }
+    throw err;
+  }
 
   // Send verification email — if it fails, still return success so the user
-  // knows the account was created, but warn them to check spam or retry
+  // knows the account was created. Logging in later sends a fresh link.
   try {
-    await sendVerificationEmail(email.toLowerCase(), username, verificationToken);
+    await sendVerificationEmail(emailLower, username, verification.verificationToken);
   } catch (err) {
     console.error('Failed to send verification email:', err);
     return res.status(201).json({
       pendingVerification: true,
-      warning: 'Account created but we could not send the verification email. Please contact support.',
+      warning: "Account created, but we couldn't send the verification email. Log in in a few minutes and we'll send you a new link.",
     });
   }
 
