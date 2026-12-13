@@ -4,10 +4,10 @@ import { IoTrendingUpSharp, IoFlashSharp, IoMailSharp, IoStatsChartSharp, IoNoti
 
 // Both buttons have a 2px border so they're exactly the same height
 const primaryButton =
-  'border-2 border-cyan-500 bg-cyan-500 hover:bg-cyan-600 hover:border-cyan-600 text-white ' +
+  'border-2 border-cyan-600 bg-cyan-600 hover:bg-cyan-700 hover:border-cyan-700 text-white ' +
   'font-semibold py-3 px-8 rounded-lg shadow-lg text-lg transition';
 const secondaryButton =
-  'border-2 border-cyan-500 text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 ' +
+  'border-2 border-cyan-600 text-cyan-700 dark:border-cyan-500 dark:text-cyan-400 hover:bg-cyan-600/10 ' +
   'font-semibold py-3 px-8 rounded-lg text-lg transition';
 
 export default function Home() {
@@ -15,13 +15,13 @@ export default function Home() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8
-      bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-white dark:bg-gray-900">
 
       {/* Main content */}
       <div className="relative z-10 text-center px-6 w-full max-w-7xl">
         {/* Heading */}
         <h1 className="text-5xl md:text-6xl font-extrabold tracking-wide mb-4
-          text-cyan-400">
+          text-cyan-600 dark:text-cyan-400">
           Crypto, Simplified.
         </h1>
 
@@ -32,11 +32,11 @@ export default function Home() {
 
         {/* Stats bar */}
         <div className="flex flex-wrap justify-center gap-6 mb-8 text-sm font-medium text-gray-500 dark:text-gray-400">
-          <span className="flex items-center gap-1"><IoTrendingUpSharp className="text-cyan-400" /> 250+ Coins Tracked</span>
+          <span className="flex items-center gap-1"><IoTrendingUpSharp className="text-cyan-600 dark:text-cyan-400" /> 250+ Coins Tracked</span>
           <span className="hidden sm:inline text-gray-300 dark:text-gray-600">|</span>
-          <span className="flex items-center gap-1"><IoFlashSharp className="text-cyan-400" /> Real-Time Prices</span>
+          <span className="flex items-center gap-1"><IoFlashSharp className="text-cyan-600 dark:text-cyan-400" /> Real-Time Prices</span>
           <span className="hidden sm:inline text-gray-300 dark:text-gray-600">|</span>
-          <span className="flex items-center gap-1"><IoMailSharp className="text-cyan-400" /> Instant Email Alerts</span>
+          <span className="flex items-center gap-1"><IoMailSharp className="text-cyan-600 dark:text-cyan-400" /> Instant Email Alerts</span>
         </div>
 
         {/* Call to action: one main button + one secondary.
@@ -61,17 +61,17 @@ export default function Home() {
         {/* Feature cards */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 mt-16">
           <div className="rounded-xl p-6 bg-gray-100 dark:bg-gray-800 shadow-md text-left">
-            <IoStatsChartSharp className="text-4xl text-cyan-400 mb-3" />
+            <IoStatsChartSharp className="text-4xl text-cyan-600 dark:text-cyan-400 mb-3" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Live Prices</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">Stream real-time prices from Binance with second-by-second updates across 250+ coins.</p>
           </div>
           <div className="rounded-xl p-6 bg-gray-100 dark:bg-gray-800 shadow-md text-left">
-            <IoNotificationsSharp className="text-4xl text-cyan-400 mb-3" />
+            <IoNotificationsSharp className="text-4xl text-cyan-600 dark:text-cyan-400 mb-3" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Price Alerts</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">Set a target price and get an email the moment a coin crosses it - above or below.</p>
           </div>
           <div className="rounded-xl p-6 bg-gray-100 dark:bg-gray-800 shadow-md text-left">
-            <IoWalletOutline className="text-4xl text-cyan-400 mb-3" />
+            <IoWalletOutline className="text-4xl text-cyan-600 dark:text-cyan-400 mb-3" />
             <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">Portfolio Wallet</h3>
             <p className="text-sm text-gray-500 dark:text-gray-400">Track your holdings and see their live value update in real time, all in your personal wallet.</p>
           </div>

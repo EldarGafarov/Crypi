@@ -20,13 +20,13 @@ export default function About() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-8
-      bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-white dark:bg-gray-900">
 
       {/* Main content */}
       <div className="relative z-10 text-center px-6 w-full max-w-7xl">
         {/* Heading */}
         <h1 className="text-5xl md:text-6xl font-extrabold tracking-wide mb-4
-          text-cyan-400">
+          text-cyan-600 dark:text-cyan-400">
           About Us
         </h1>
         <p className="text-lg md:text-xl font-light mb-8 max-w-2xl mx-auto
@@ -60,7 +60,7 @@ export default function About() {
         {/* Go to Dashboard button */}
         <div className="flex justify-center mt-8">
           <Link href="/dashboard" legacyBehavior>
-            <a className="bg-cyan-500 hover:bg-cyan-600 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
+            <a className="bg-cyan-600 hover:bg-cyan-700 text-white py-3 px-6 rounded-lg shadow-lg text-lg transition">
               Go to Dashboard
             </a>
           </Link>

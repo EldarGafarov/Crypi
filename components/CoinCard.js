@@ -11,7 +11,7 @@ const CoinCard = ({ coin, price, onRemove }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <div className="relative bg-gradient-to-br from-cyan-500 to-blue-500 dark:from-blue-600 dark:to-blue-800 text-white p-6 rounded-lg shadow-lg transform hover:-translate-y-2 transition-transform duration-300 flex flex-col items-center justify-center">
+    <div className="relative bg-gradient-to-br from-cyan-600 to-blue-600 dark:from-blue-600 dark:to-blue-800 text-white p-6 rounded-lg shadow-lg transform hover:-translate-y-2 transition-transform duration-300 flex flex-col items-center justify-center">
       {onRemove && (
         <button
           onClick={(e) => { e.preventDefault(); onRemove(coin.symbol); }}

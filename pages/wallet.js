@@ -148,7 +148,7 @@ export default function Wallet() {
 
   return (
     <div className="min-h-screen px-4 py-8 transition-colors duration-200
-      bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-white dark:bg-gray-900">
       <div className="max-w-4xl mx-auto">
 
         {/* Page heading (the header no longer shows a page title; Dashboard is in the nav) */}
@@ -161,7 +161,7 @@ export default function Wallet() {
           <p className="text-sm font-medium mb-1 text-gray-500 dark:text-gray-400">
             Total Portfolio Value
           </p>
-          <p className="text-4xl font-bold text-cyan-400">
+          <p className="text-4xl font-bold text-cyan-600 dark:text-cyan-400">
             ${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
           <p className="text-xs mt-1 text-gray-400 dark:text-gray-500">
@@ -177,7 +177,7 @@ export default function Wallet() {
             </h2>
             <button
               onClick={() => setShowModal(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-cyan-500 hover:bg-cyan-600 text-white rounded-lg font-semibold transition text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg font-semibold transition text-sm"
             >
               + Add Coin
             </button>
@@ -225,8 +225,8 @@ export default function Wallet() {
                     title="Set price alert"
                     className={`w-7 h-7 flex items-center justify-center rounded-full transition
                       ${alerts.some((a) => a.symbol === coin.symbol)
-                        ? 'bg-cyan-500 text-white'
-                        : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 hover:bg-cyan-500 hover:text-white'}`}
+                        ? 'bg-cyan-600 text-white'
+                        : 'bg-gray-200 dark:bg-gray-700 text-gray-500 dark:text-gray-400 hover:bg-cyan-600 hover:text-white'}`}
                   >
                     <BellIcon active={alerts.some((a) => a.symbol === coin.symbol)} />
                   </button>
@@ -247,15 +247,15 @@ export default function Wallet() {
         {/* Save Button */}
         <div className="mt-6 flex items-center justify-end gap-4">
           {saveStatus === 'saved' && (
-            <span className="text-green-400 text-sm font-medium">Wallet saved!</span>
+            <span className="text-green-700 dark:text-green-400 text-sm font-medium">Wallet saved!</span>
           )}
           {saveStatus === 'error' && (
-            <span className="text-red-400 text-sm font-medium">Failed to save. Try again.</span>
+            <span className="text-red-600 dark:text-red-400 text-sm font-medium">Failed to save. Try again.</span>
           )}
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-6 py-2.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white font-semibold transition disabled:opacity-50"
+            className="px-6 py-2.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition disabled:opacity-50"
           >
             {saving ? 'Saving...' : 'Save Wallet'}
           </button>
@@ -320,7 +320,7 @@ export default function Wallet() {
                 onClick={() => setAlertDirection('above')}
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold transition border
                   ${alertDirection === 'above'
-                    ? 'bg-cyan-500 text-white border-cyan-500'
+                    ? 'bg-cyan-600 text-white border-cyan-600'
                     : 'bg-transparent border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}
               >
                 ↑ Above
@@ -329,7 +329,7 @@ export default function Wallet() {
                 onClick={() => setAlertDirection('below')}
                 className={`flex-1 py-2 rounded-lg text-sm font-semibold transition border
                   ${alertDirection === 'below'
-                    ? 'bg-cyan-500 text-white border-cyan-500'
+                    ? 'bg-cyan-600 text-white border-cyan-600'
                     : 'bg-transparent border-gray-300 dark:border-gray-600 text-gray-600 dark:text-gray-300'}`}
               >
                 ↓ Below
@@ -353,14 +353,14 @@ export default function Wallet() {
               <button
                 onClick={createAlert}
                 disabled={alertSaving}
-                className="px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white text-sm font-semibold transition disabled:opacity-50"
+                className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-semibold transition disabled:opacity-50"
               >
                 {alertSaving ? '...' : 'Set'}
               </button>
             </div>
 
             {alertError && (
-              <p className="mt-2 text-xs text-red-400">{alertError}</p>
+              <p className="mt-2 text-xs text-red-600 dark:text-red-400">{alertError}</p>
             )}
           </div>
         </div>
