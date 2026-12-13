@@ -3,10 +3,11 @@ import { useAuth } from '@/context/AuthContext';
 import CoinCard from '@/components/CoinCard';
 import AddCoinModal from '@/components/AddCoinModal';
 import { useCoinsWithPrices } from '@/hooks/useCoinsWithPrices';
+import LiveStatus from '@/components/LiveStatus';
 
 const Dashboard = () => {
   const { user, loading: authLoading } = useAuth();
-  const { coins, prices, loading, addCoin, removeCoin } = useCoinsWithPrices(user, authLoading);
+  const { coins, prices, loading, live, addCoin, removeCoin } = useCoinsWithPrices(user, authLoading);
   const [showModal, setShowModal] = useState(false);
 
   if (authLoading || loading) {
@@ -22,9 +23,12 @@ const Dashboard = () => {
 
       {/* Page heading + Add Coin button (Add Coin only for logged-in users) */}
       <div className="w-full max-w-screen-lg flex items-center justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
-          {user ? 'My Coins' : 'Top 10 Trading Coins'}
-        </h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-white">
+            {user ? 'My Coins' : 'Top 10 Trading Coins'}
+          </h1>
+          <LiveStatus live={live} />
+        </div>
         {user && (
           <button
             onClick={() => setShowModal(true)}

@@ -1,13 +1,17 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { openBinanceStream } from '@/lib/binanceStream';
+
+// How often collected live price updates are applied (one redraw per interval)
+const PRICE_FLUSH_INTERVAL = 1000;
 
 // Fetches the user's coin list (or top-10 for guests), loads Binance REST snapshot
 // prices, then keeps prices live via WebSocket. Exposes addCoin/removeCoin which
-// persist changes to /api/coins/user.
+// persist changes to /api/coins/user. `live` is true while the price stream is connected.
 export function useCoinsWithPrices(user, authLoading) {
   const [coins, setCoins] = useState([]);
   const [prices, setPrices] = useState({});
   const [loading, setLoading] = useState(true);
-  const wsRef = useRef(null);
+  const [live, setLive] = useState(false);
 
   // Load coin list + REST snapshot when auth state resolves.
   useEffect(() => {
@@ -58,24 +62,38 @@ export function useCoinsWithPrices(user, authLoading) {
     load();
   }, [user, authLoading]);
 
-  // Reconnect WebSocket whenever the coin list changes.
+  // Live prices, re-opened whenever the coin list changes.
+  // - Uses Binance's @miniTicker stream: about one update per coin per second. (The old
+  //   @trade stream sent a message for every single trade — dozens a second for BTC —
+  //   and each one redrew the whole page.)
+  // - Updates are collected and applied together once a second, so the page redraws at
+  //   most once a second however many coins there are.
+  // - openBinanceStream reconnects by itself when Binance (every 24h) or the network drops
+  //   the connection; before, prices silently froze.
   useEffect(() => {
     if (coins.length === 0) return;
 
-    if (wsRef.current) wsRef.current.close();
+    let pending = {};
+    const streams = coins.map((c) => `${c.symbol.toLowerCase()}@miniTicker`).join('/');
+    const stop = openBinanceStream(`/stream?streams=${streams}`, {
+      // Combined-stream message: { stream, data: { s: "BTCUSDT", c: "<last price>", ... } }
+      onMessage: ({ data }) => {
+        if (data?.s && data.c) pending[data.s] = parseFloat(data.c);
+      },
+      onStatusChange: setLive,
+    });
 
-    const streams = coins.map((c) => `${c.symbol.toLowerCase()}@trade`).join('/');
-    const ws = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
-    wsRef.current = ws;
+    const flush = setInterval(() => {
+      if (Object.keys(pending).length === 0) return;
+      const updates = pending;
+      pending = {};
+      setPrices((prev) => ({ ...prev, ...updates }));
+    }, PRICE_FLUSH_INTERVAL);
 
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-      setPrices((prev) => ({ ...prev, [data.data.s]: parseFloat(data.data.p) }));
+    return () => {
+      stop();
+      clearInterval(flush);
     };
-
-    ws.onerror = (err) => console.error('WebSocket error:', err);
-
-    return () => ws.close();
   }, [coins]);
 
   const saveCoinList = async (newCoins) => {
@@ -99,5 +117,5 @@ export function useCoinsWithPrices(user, authLoading) {
     await saveCoinList(newCoins);
   };
 
-  return { coins, prices, loading, addCoin, removeCoin };
+  return { coins, prices, loading, live, addCoin, removeCoin };
 }
