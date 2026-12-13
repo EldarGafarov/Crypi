@@ -2,8 +2,15 @@ import { Html, Head, Main, NextScript } from 'next/document'
 
 export default function Document() {
   return (
-    <Html>
-      <Head />
+    <Html lang="en">
+      <Head>
+        {/* Tab icon (favicon). favicon.ico (16/32/48px) works everywhere; browsers that
+            support SVG use the sharper favicon.svg. apple-touch-icon is the icon used when
+            the site is added to an iPhone/iPad home screen. All three live in /public. */}
+        <link rel="icon" href="/favicon.ico" sizes="any" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+      </Head>
       <body>
         {/*
           Runs BEFORE React loads — before anything is painted on screen.
