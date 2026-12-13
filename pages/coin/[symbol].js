@@ -10,7 +10,7 @@ const CoinDetail = () => {
 
   return (
     <div className="min-h-screen w-full px-4 md:px-6 py-8 transition-colors duration-200
-      bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-white dark:bg-gray-900">
 
       <div className="max-w-[1920px] mx-auto space-y-6">
         {/* Full-width coin info: name, rank, live price, 24h stats, ATH, supply */}

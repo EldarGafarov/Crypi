@@ -82,7 +82,7 @@ export default function AddCoinModal({ coins, onAdd, onClose }) {
                     className={`px-3 py-1 rounded-lg text-xs font-semibold transition flex-shrink-0
                       ${alreadyAdded
                         ? 'bg-gray-300 dark:bg-gray-600 text-gray-500 cursor-default'
-                        : 'bg-cyan-500 hover:bg-cyan-600 text-white'}`}
+                        : 'bg-cyan-600 hover:bg-cyan-700 text-white'}`}
                   >
                     {alreadyAdded ? 'Added' : 'Add'}
                   </button>

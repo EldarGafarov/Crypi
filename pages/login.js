@@ -39,13 +39,13 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center px-4
-      bg-white dark:bg-gradient-to-r dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-white dark:bg-gray-900">
       <div className="w-full max-w-md p-8 rounded-xl shadow-xl
         bg-gray-50 dark:bg-gray-800">
-        <h2 className="text-3xl font-bold text-cyan-400 text-center mb-6">Welcome Back</h2>
+        <h2 className="text-3xl font-bold text-cyan-600 dark:text-cyan-400 text-center mb-6">Welcome Back</h2>
 
         {error && (
-          <div className="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-500 text-red-400 text-sm">
+          <div className="mb-4 p-3 rounded-lg bg-red-500/20 border border-red-500 text-red-700 dark:text-red-400 text-sm">
             {error}
           </div>
         )}
@@ -88,7 +88,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-lg bg-cyan-500 hover:bg-cyan-600 text-white font-semibold transition disabled:opacity-50"
+            className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition disabled:opacity-50"
           >
             {loading ? 'Logging in...' : 'Login'}
           </button>
@@ -97,7 +97,7 @@ export default function Login() {
         <p className="text-center text-sm mt-6 text-gray-600 dark:text-gray-400">
           Don&apos;t have an account?{' '}
           <Link href="/register">
-            <span className="text-cyan-400 hover:underline cursor-pointer font-medium">Register</span>
+            <span className="text-cyan-700 dark:text-cyan-400 hover:underline cursor-pointer font-medium">Register</span>
           </Link>
         </p>
       </div>

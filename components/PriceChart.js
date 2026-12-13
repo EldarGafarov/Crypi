@@ -410,7 +410,7 @@ const PriceChart = ({ symbol }) => {
         {/* Price change summary */}
         {loading && <p className="text-xs text-gray-400">Loading...</p>}
         {!loading && priceChange !== null && (
-          <p className={`text-sm font-medium ${isUp ? 'text-green-500' : 'text-red-500'}`}>
+          <p className={`text-sm font-medium ${isUp ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
             {isUp ? '+' : ''}{priceChange} ({pctChange}%)
             <span className="text-gray-400 font-normal ml-1">past {range}</span>
           </p>

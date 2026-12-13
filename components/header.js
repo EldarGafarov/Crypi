@@ -23,7 +23,7 @@ const NAV_LINKS = [
 
 const navLinkClass = (active) =>
   `px-3 py-2 rounded-lg text-sm font-medium transition ${
-    active ? 'bg-white/20 text-white' : 'text-white/80 hover:text-white hover:bg-white/10'
+    active ? 'bg-white/20 text-white' : 'text-white hover:bg-white/10'
   }`;
 
 // Same look as a nav link, so it's highlighted too while you're on /login
@@ -32,7 +32,7 @@ const loginClass = (active) => navLinkClass(active);
 // White on the light (cyan) header, cyan on the dark header
 const signUpClass =
   'px-4 py-2 rounded-lg text-sm font-semibold shadow-sm transition ' +
-  'bg-white text-blue-600 hover:bg-gray-100 dark:bg-cyan-500 dark:text-white dark:hover:bg-cyan-600';
+  'bg-white text-blue-600 hover:bg-gray-100 dark:bg-cyan-600 dark:text-white dark:hover:bg-cyan-700';
 
 const logoutClass = 'px-3 py-2 rounded-lg text-sm font-medium border border-white/40 text-white hover:bg-white/10 transition';
 
@@ -57,9 +57,12 @@ export default function Header() {
     await logout();
   };
 
+  // Light: cyan→blue gradient (cyan-600, deep enough for white text).
+  // Dark: flat near-black bar with a thin border, one step darker than the gray-900 pages.
   return (
     <header className="sticky top-0 z-40 shadow-md
-      bg-gradient-to-r from-cyan-500 to-blue-600 dark:from-gray-800 dark:via-gray-900 dark:to-black">
+      bg-gradient-to-r from-cyan-600 to-blue-600
+      dark:bg-none dark:bg-gray-950 dark:border-b dark:border-gray-800">
       <nav className="max-w-7xl mx-auto px-4 h-16 flex items-center gap-6">
 
         {/* Logo */}

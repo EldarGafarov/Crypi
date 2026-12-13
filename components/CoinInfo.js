@@ -46,7 +46,7 @@ const Stat = ({ label, value, sub, positive, negative, live, tooltip }) => (
       {tooltip && <InfoTooltip text={tooltip} />}
     </p>
     <p className={`text-sm font-semibold
-      ${positive ? 'text-green-400' : negative ? 'text-red-400' : 'text-gray-800 dark:text-white'}`}>
+      ${positive ? 'text-green-700 dark:text-green-400' : negative ? 'text-red-600 dark:text-red-400' : 'text-gray-800 dark:text-white'}`}>
       {value}
     </p>
     {sub && <p className="text-xs text-gray-400">{sub}</p>}
@@ -126,7 +126,7 @@ const CoinInfo = ({ symbol }) => {
             </h2>
             <span className="text-sm text-gray-400">{base}</span>
             {info?.market_cap_rank && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 font-medium">
+              <span className="text-xs px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 dark:bg-cyan-500/20 dark:text-cyan-400 font-medium">
                 #{info.market_cap_rank}
               </span>
             )}
@@ -147,7 +147,7 @@ const CoinInfo = ({ symbol }) => {
             <p className="text-2xl font-bold text-gray-800 dark:text-white">
               {formatPrice(ticker.c)}
             </p>
-            <p className={`text-sm font-medium ${changePos ? 'text-green-400' : 'text-red-400'}`}>
+            <p className={`text-sm font-medium ${changePos ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
               {changePos ? '+' : ''}{parseFloat(ticker.P).toFixed(2)}%
               <span className="text-gray-400 font-normal ml-1">24h</span>
             </p>
@@ -211,7 +211,7 @@ const CoinInfo = ({ symbol }) => {
       </div>
 
       {error && (
-        <p className="mt-4 text-sm text-red-400">{error}</p>
+        <p className="mt-4 text-sm text-red-600 dark:text-red-400">{error}</p>
       )}
     </div>
   );
