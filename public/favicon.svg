@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Crypi tab icon: the header logo (trending-up arrow) on the cyan-600 → blue-600 brand gradient.
+       Arrow paths are react-icons' IoTrendingUpSharp (512×512), with a thicker stroke so it stays clear at 16px. -->
+  <defs>
+    <linearGradient id="crypi-gradient" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0891b2"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#crypi-gradient)"/>
+  <g transform="translate(8 8) scale(0.09375)" fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="square" stroke-miterlimit="10">
+    <path d="M352 144h112v112"/>
+    <path d="m48 368 144-144 96 96 160-160"/>
+  </g>
+</svg>
