@@ -5,6 +5,7 @@ import CoinIcon from '@/components/CoinIcon';
 import AddCoinModal from '@/components/AddCoinModal';
 import { useCoinsWithPrices } from '@/hooks/useCoinsWithPrices';
 import { formatPrice } from '@/lib/format';
+import LiveStatus from '@/components/LiveStatus';
 
 function BellIcon({ active }) {
   return (
@@ -28,7 +29,7 @@ function BellIcon({ active }) {
 export default function Wallet() {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const { coins, prices, loading: coinsLoading, addCoin, removeCoin } = useCoinsWithPrices(user, loading);
+  const { coins, prices, loading: coinsLoading, live, addCoin, removeCoin } = useCoinsWithPrices(user, loading);
 
   const [holdings, setHoldings] = useState({});
   const [saveStatus, setSaveStatus] = useState('');
@@ -164,8 +165,9 @@ export default function Wallet() {
           <p className="text-4xl font-bold text-cyan-600 dark:text-cyan-400">
             ${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
-          <p className="text-xs mt-1 text-gray-400 dark:text-gray-500">
-            Updates in real time
+          {/* Only claims "real time" while the live price connection is actually up */}
+          <p className="mt-2">
+            <LiveStatus live={live} liveLabel="Updates in real time" connectingLabel="Connecting to live prices…" />
           </p>
         </div>
 

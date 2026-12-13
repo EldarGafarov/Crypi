@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { formatPrice } from '@/lib/format';
+import { openBinanceStream } from '@/lib/binanceStream';
 
 // ── Number formatters ────────────────────────────────────────────────────────
 // (formatPrice is shared — see lib/format.js)
@@ -59,7 +60,6 @@ const CoinInfo = ({ symbol }) => {
   const [info, setInfo]     = useState(null);  // static data from /api/coin-info
   const [ticker, setTicker] = useState(null);  // live data from @ticker WebSocket
   const [error, setError]   = useState(null);
-  const wsRef = useRef(null);
 
   // One-time fetch: name, image, market cap, rank, ATH, supply
   useEffect(() => {
@@ -78,17 +78,10 @@ const CoinInfo = ({ symbol }) => {
 
   // Live WebSocket: Binance @ticker — updates every second
   // Provides: current price (c), 24h change % (P), 24h high (h), low (l), volume (q)
+  // openBinanceStream reconnects by itself if Binance or the network drops the connection.
   useEffect(() => {
     if (!symbol) return;
-    if (wsRef.current) wsRef.current.close();
-
-    const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@ticker`);
-    wsRef.current = ws;
-
-    ws.onmessage = ({ data }) => setTicker(JSON.parse(data));
-    ws.onerror   = () => {};  // ticker is a bonus — silently ignore errors
-
-    return () => ws.close();
+    return openBinanceStream(`/ws/${symbol.toLowerCase()}@ticker`, { onMessage: setTicker });
   }, [symbol]);
 
   // ── Loading state ──────────────────────────────────────────────────────────
