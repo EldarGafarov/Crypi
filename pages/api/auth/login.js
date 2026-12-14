@@ -6,7 +6,16 @@ import {
   verificationSentRecently,
 } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
+import { consume, isLimited, clearLimit, getClientIp, tooManyRequests } from '@/lib/rateLimit';
 import bcrypt from 'bcryptjs';
+
+// Limits (see lib/rateLimit.js):
+// - 50 login attempts per 15 minutes per IP (generous: a class can share one IP)
+// - 10 FAILED attempts per 15 minutes per account (email/username), then that account is
+//   blocked for the rest of the window — stops password guessing. A successful login or a
+//   password reset clears it.
+const IP_LIMIT = { limit: 50, windowSeconds: 15 * 60 };
+const FAILED_LIMIT = { limit: 10, windowSeconds: 15 * 60 };
 
 // Decoy hash compared against when the user doesn't exist, so "no such user" takes as long
 // as "wrong password" (timing attack prevention). It must be a real, valid 60-character
@@ -17,12 +26,22 @@ const DUMMY_HASH = '$2b$12$e1OeUyk4uTInTrasl0f24ORLfbZ5HJ4qRmj0irrMxBjmiHRUGr3hK
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
-  const { identifier, password } = req.body; // identifier = email or username
+  const { identifier, password } = req.body || {}; // identifier = email or username
 
-  if (!identifier || !password)
+  if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier || !password)
     return res.status(400).json({ error: 'Email/username and password are required' });
 
   const { db } = await connectToDatabase();
+
+  const ipLimit = await consume(db, `login-ip:${getClientIp(req)}`, IP_LIMIT);
+  if (!ipLimit.allowed) return tooManyRequests(res, ipLimit.retryAfterSeconds, 'Too many login attempts.');
+
+  // Keyed by what was typed (lowercased), whether or not such an account exists,
+  // so being blocked reveals nothing about which accounts are real
+  const failKey = `login-fail:${identifier.toLowerCase()}`;
+  const blocked = await isLimited(db, failKey, FAILED_LIMIT.limit);
+  if (blocked.limited)
+    return tooManyRequests(res, blocked.retryAfterSeconds, 'Too many failed login attempts for this account.');
 
   // Look up by email (lowercase) OR by username
   const isEmail = identifier.includes('@');
@@ -36,8 +55,12 @@ export default async function handler(req, res) {
   const passwordMatch = await bcrypt.compare(password, user?.passwordHash || DUMMY_HASH);
 
   if (!user || !passwordMatch) {
+    await consume(db, failKey, FAILED_LIMIT);
     return res.status(401).json({ error: 'Invalid credentials' });
   }
+
+  // Right password: forget earlier failed attempts
+  await clearLimit(db, failKey);
 
   if (!user.emailVerified) {
     // The password is correct, so this is the account owner. Their original link may have

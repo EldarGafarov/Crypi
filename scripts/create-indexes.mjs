@@ -15,6 +15,14 @@ const INDEXES = [
   { collection: 'users', key: { username: 1 }, options: { unique: true } },
   // /api/auth/verify-email looks users up by token. Sparse: only unverified users have one.
   { collection: 'users', key: { verificationToken: 1 }, options: { sparse: true } },
+  // /api/auth/reset-password looks users up by the hash of their reset link. Sparse: only
+  // users with a pending reset have one.
+  { collection: 'users', key: { passwordResetTokenHash: 1 }, options: { sparse: true } },
+
+  // Rate limit counters (lib/rateLimit.js): one document per key, deleted by MongoDB as
+  // soon as its time window ends (expireAfterSeconds: 0 = delete at the `expiresAt` time).
+  { collection: 'rateLimits', key: { key: 1 }, options: { unique: true } },
+  { collection: 'rateLimits', key: { expiresAt: 1 }, options: { expireAfterSeconds: 0 } },
 
   // Every logged-in request checks its session by jti.
   { collection: 'sessions', key: { jti: 1 }, options: { unique: true } },
