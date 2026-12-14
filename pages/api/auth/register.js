@@ -1,15 +1,17 @@
 import { connectToDatabase } from '@/lib/mongodb';
 import { createVerificationToken, isAbandonedUnverifiedAccount } from '@/lib/auth';
 import { sendVerificationEmail } from '@/lib/email';
+import { consume, getClientIp, tooManyRequests } from '@/lib/rateLimit';
 import bcrypt from 'bcryptjs';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
-  const { username, email, password } = req.body;
+  const { username, email, password } = req.body || {};
 
   // --- Input validation ---
-  if (!username || !email || !password)
+  if (typeof username !== 'string' || typeof email !== 'string' || typeof password !== 'string' ||
+      !username || !email || !password)
     return res.status(400).json({ error: 'All fields are required' });
   if (username.length < 3 || username.length > 30)
     return res.status(400).json({ error: 'Username must be 3–30 characters' });
@@ -21,6 +23,11 @@ export default async function handler(req, res) {
   const emailLower = email.toLowerCase();
   const { db } = await connectToDatabase();
   const users = db.collection('users');
+
+  // Every sign-up sends an email, so cap them: 10 per hour per IP (generous, since a
+  // class can share one IP). Counted after the basic checks, so form typos don't count.
+  const ipLimit = await consume(db, `register-ip:${getClientIp(req)}`, { limit: 10, windowSeconds: 60 * 60 });
+  if (!ipLimit.allowed) return tooManyRequests(res, ipLimit.retryAfterSeconds, 'Too many sign-ups from your network.');
 
   const conflicts = await users
     .find({ $or: [{ email: emailLower }, { username }] })

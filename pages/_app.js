@@ -16,6 +16,8 @@ const PAGE_TITLES = {
   '/login': 'Log In',
   '/register': 'Sign Up',
   '/verify-email': 'Verify Email',
+  '/forgot-password': 'Forgot Password',
+  '/reset-password': 'Reset Password',
 };
 
 function getPageTitle(pathname, query) {
