@@ -1,23 +1,18 @@
 import { getCoinImages } from '@/lib/coinImages';
-import { tradableUsdtPairs, isStablecoin, byQuoteVolumeDesc, toCoin } from '@/lib/symbols';
+import { getTradablePairs } from '@/lib/binanceTickers';
+import { isStablecoin, toCoin } from '@/lib/symbols';
 
-// Fetches the top 10 USDT trading pairs from Binance sorted by 24h quote volume,
-// enriched with real coin images from CoinGecko (cached server-side for 1 hour).
+// The top 10 USDT trading pairs on Binance by 24h quote volume, with CoinGecko images.
+// Both lists are cached server-side (Binance pairs 1 minute, CoinGecko 1 hour).
 // Stablecoins (USDC, FDUSD, ...) are skipped: they'd fill the list with $1.00 cards.
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).end();
 
   try {
-    const [tickerRes, images] = await Promise.all([
-      fetch('https://api.binance.com/api/v3/ticker/24hr'),
-      getCoinImages(),
-    ]);
+    const [pairs, images] = await Promise.all([getTradablePairs(), getCoinImages()]);
 
-    const tickers = await tickerRes.json();
-
-    const top10 = tradableUsdtPairs(tickers)
+    const top10 = pairs
       .filter((t) => !isStablecoin(t.symbol))
-      .sort(byQuoteVolumeDesc)
       .slice(0, 10)
       .map((t) => toCoin(t, images));
 
